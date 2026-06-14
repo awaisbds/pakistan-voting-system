@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakistan Digital Voting System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+<style>
+  :root {
+    --green-primary: #006633;
+    --green-dark: #004422;
+    --green-light: #e8f5e9;
+    --green-mid: #2e7d32;
+    --green-accent: #43a047;
+    --white: #ffffff;
+    --gray-light: #f5f5f5;
+    --gray-mid: #e0e0e0;
+    --gray-text: #666;
+    --red-error: #c62828;
+    --shadow: 0 4px 24px rgba(0,102,51,0.10);
+    --shadow-lg: 0 8px 40px rgba(0,102,51,0.18);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #e0f2f1 100%);
+    min-height: 100vh;
+    color: #1a1a1a;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--green-primary);
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    right: -40px; top: -40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .header-emblem {
+    width: 54px; height: 54px;
+    background: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .header-text h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+  .header-text p { font-size: 12px; opacity: 0.82; margin-top: 2px; }
+  .header-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    min-height: calc(100vh - 80px);
+    padding: 40px 20px;
+    animation: fadeIn 0.4s ease;
+  }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── HOME ── */
+  .home-hero {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .home-hero .flag-strip {
+    display: flex; justify-content: center; gap: 0; margin-bottom: 28px;
+  }
+  .flag-strip span {
+    display: inline-block; height: 8px; width: 60px;
+    border-radius: 4px;
+  }
+  .flag-strip .white { background: white; border: 1px solid #ccc; }
+  .flag-strip .green { background: var(--green-primary); }
+  .home-hero h2 {
+    font-size: 30px; font-weight: 700;
+    color: var(--green-dark);
+    margin-bottom: 10px;
+  }
+  .home-hero p { font-size: 15px; color: var(--gray-text); max-width: 440px; margin: 0 auto; }
+
+  .home-cards {
+    display: flex; gap: 28px; flex-wrap: wrap; justify-content: center;
+    max-width: 700px;
+  }
+  .home-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px 36px;
+    min-width: 240px;
+    flex: 1;
+    text-align: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .home-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--green-primary);
+    transform: scaleX(0);
+    transition: transform 0.3s;
+  }
+  .home-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--green-accent); }
+  .home-card:hover::after { transform: scaleX(1); }
+  .home-card .card-icon {
+    font-size: 52px; margin-bottom: 18px; display: block;
+    filter: grayscale(0.2);
+  }
+  .home-card h3 { font-size: 20px; color: var(--green-dark); margin-bottom: 8px; }
+  .home-card p { font-size: 13px; color: var(--gray-text); line-height: 1.6; }
+  .home-card .card-tag {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    background: var(--green-light);
+    color: var(--green-dark);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── GENERIC CARD ── */
+  .card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 36px 32px;
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 480px;
+  }
+  .card-title {
+    font-size: 20px; font-weight: 700;
+    color: var(--green-dark);
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-subtitle { font-size: 13px; color: var(--gray-text); margin-bottom: 28px; }
+
+  /* ── FORM ── */
+  label { font-size: 13px; font-weight: 600; color: var(--green-dark); display: block; margin-bottom: 6px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 13px 16px;
+    border: 1.5px solid var(--gray-mid);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    background: var(--gray-light);
+  }
+  input:focus {
+    border-color: var(--green-accent);
+    box-shadow: 0 0 0 3px rgba(67,160,71,0.12);
+    background: white;
+  }
+  .form-group { margin-bottom: 20px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 28px;
+    border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  .btn-primary {
+    background: var(--green-primary);
+    color: white;
+    box-shadow: 0 2px 12px rgba(0,102,51,0.25);
+  }
+  .btn-primary:hover { background: var(--green-dark); transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-outline {
+    background: white;
+    color: var(--green-primary);
+    border: 1.5px solid var(--green-primary);
+  }
+  .btn-outline:hover { background: var(--green-light); }
+  .btn-danger { background: var(--red-error); color: white; }
+  .btn-sm { padding: 8px 18px; font-size: 13px; width: auto; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none !important; }
+
+  /* ── STEPS ── */
+  .steps {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; margin-bottom: 32px; width: 100%;
+  }
+  .step {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    flex: 1;
+    position: relative;
+  }
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 16px; left: 50%; right: -50%;
+    height: 2px;
+    background: var(--gray-mid);
+    z-index: 0;
+  }
+  .step.done:not(:last-child)::after { background: var(--green-accent); }
+  .step-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--gray-mid); color: var(--gray-text);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+    z-index: 1; position: relative;
+    transition: all 0.3s;
+  }
+  .step.active .step-num { background: var(--green-primary); color: white; box-shadow: 0 0 0 4px rgba(0,102,51,0.15); }
+  .step.done .step-num { background: var(--green-accent); color: white; }
+  .step-label { font-size: 11px; color: var(--gray-text); font-weight: 600; letter-spacing: 0.3px; }
+  .step.active .step-label { color: var(--green-primary); }
+
+  /* ── MESSAGES ── */
+  .msg {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    margin: 12px 0;
+    display: none;
+  }
+  .msg.show { display: block; }
+  .msg-error { background: #ffebee; color: var(--red-error); border: 1px solid #ffcdd2; }
+  .msg-success { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
+  .msg-info { background: #e3f2fd; color: #0d47a1; border: 1px solid #bbdefb; }
+  .msg-warning { background: #fff8e1; color: #e65100; border: 1px solid #ffe0b2; }
+
+  /* ── CAMERA ── */
+  .camera-box {
+    background: #000;
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+    margin: 18px 0;
+    border: 3px solid var(--green-accent);
+    box-shadow: 0 0 0 4px rgba(67,160,71,0.15);
+  }
+  #cameraFeed { width: 100%; display: block; max-height: 240px; object-fit: cover; }
+  .scan-overlay {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  .scan-frame {
+    width: 80%; height: 55%;
+    border: 2.5px solid rgba(67,255,100,0.85);
+    border-radius: 8px;
+    position: relative;
+    animation: pulse-border 1.5s infinite;
+  }
+  @keyframes pulse-border {
+    0%, 100% { border-color: rgba(67,255,100,0.85); }
+    50% { border-color: rgba(67,255,100,0.35); }
+  }
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(67,255,100,0.9), transparent);
+    animation: scan-move 2s infinite;
+  }
+  @keyframes scan-move {
+    0% { top: 4px; }
+    50% { top: calc(100% - 6px); }
+    100% { top: 4px; }
+  }
+  .corner {
+    position: absolute; width: 18px; height: 18px;
+    border-color: #43ff64; border-style: solid;
+  }
+  .corner.tl { top: -3px; left: -3px; border-width: 3px 0 0 3px; }
+  .corner.tr { top: -3px; right: -3px; border-width: 3px 3px 0 0; }
+  .corner.bl { bottom: -3px; left: -3px; border-width: 0 0 3px 3px; }
+  .corner.br { bottom: -3px; right: -3px; border-width: 0 3px 3px 0; }
+  #scanCanvas { display: none; }
+
+  /* ── MATCH INDICATOR ── */
+  .match-badge {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    margin: 12px 0;
+    font-size: 14px; font-weight: 600;
+  }
+  .match-badge.matched { background: #e8f5e9; color: #1b5e20; border: 1.5px solid #a5d6a7; }
+  .match-badge.no-match { background: #ffebee; color: var(--red-error); border: 1.5px solid #ef9a9a; }
+  .match-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .match-dot.green { background: #43a047; }
+  .match-dot.red { background: var(--red-error); }
+
+  /* ── PARTIES ── */
+  .parties-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .party-card {
+    border: 2px solid var(--gray-mid);
+    border-radius: var(--radius);
+    padding: 18px 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    position: relative;
+    background: white;
+  }
+  .party-card:hover { border-color: var(--green-accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .party-card.selected {
+    border-color: var(--green-primary);
+    background: var(--green-light);
+    box-shadow: 0 0 0 3px rgba(0,102,51,0.12);
+  }
+  .party-card.selected::after {
+    content: '✓';
+    position: absolute; top: 8px; right: 10px;
+    color: var(--green-primary); font-size: 16px; font-weight: 700;
+  }
+  .party-logo {
+    font-size: 38px; display: block; margin-bottom: 8px;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.1));
+  }
+  .party-name {
+    font-size: 15px; font-weight: 700;
+    color: var(--green-dark); display: block; margin-bottom: 2px;
+  }
+  .party-full { font-size: 10px; color: var(--gray-text); display: block; }
+
+  /* ── ADMIN DASHBOARD ── */
+  .admin-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px; width: 100%;
+  }
+  .admin-title { font-size: 22px; font-weight: 700; color: var(--green-dark); }
+  .admin-badge {
+    background: #fff3e0; color: #e65100;
+    padding: 4px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 700;
+    border: 1px solid #ffe0b2;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+    width: 100%;
+  }
+  .stat-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    box-shadow: var(--shadow);
+    border-left: 5px solid var(--green-primary);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::after {
+    content: attr(data-emoji);
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 32px; opacity: 0.18;
+  }
+  .stat-label { font-size: 11px; color: var(--gray-text); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+  .stat-value { font-size: 30px; font-weight: 700; color: var(--green-dark); margin: 4px 0 2px; }
+  .stat-sub { font-size: 12px; color: var(--gray-text); }
+
+  .vote-bars { width: 100%; }
+  .vote-row {
+    background: white;
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .vote-row-emoji { font-size: 26px; }
+  .vote-row-info { flex: 1; min-width: 0; }
+  .vote-row-name { font-size: 14px; font-weight: 700; color: var(--green-dark); }
+  .vote-row-bar-wrap {
+    background: var(--gray-mid);
+    border-radius: 6px; height: 8px;
+    margin-top: 6px; overflow: hidden;
+  }
+  .vote-row-bar {
+    height: 100%; border-radius: 6px;
+    background: var(--green-primary);
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+  .vote-count {
+    font-size: 22px; font-weight: 700;
+    color: var(--green-dark); min-width: 42px; text-align: right;
+  }
+  .vote-pct { font-size: 11px; color: var(--gray-text); text-align: right; }
+
+  /* ── OCR PROGRESS ── */
+  .ocr-progress {
+    background: var(--gray-light);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin: 12px 0;
+    font-size: 13px; color: var(--gray-text);
+    display: none;
+  }
+  .ocr-progress.show { display: block; }
+  .ocr-bar {
+    background: var(--gray-mid);
+    border-radius: 4px; height: 6px; margin-top: 8px; overflow: hidden;
+  }
+  .ocr-fill {
+    height: 100%; background: var(--green-accent);
+    border-radius: 4px;
+    transition: width 0.4s;
+  }
+
+  /* ── SUCCESS ── */
+  .success-anim {
+    text-align: center; padding: 20px 0;
+  }
+  .checkmark-circle {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: var(--green-light);
+    border: 3px solid var(--green-accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; margin: 0 auto 18px;
+    animation: pop-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes pop-in {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ── NADRA STATUS ── */
+  .nadra-status {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 600;
+    margin: 10px 0;
+    background: var(--gray-light);
+    color: var(--gray-text);
+    border: 1px solid var(--gray-mid);
+  }
+  .nadra-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gray-text); flex-shrink: 0;
+    animation: blink 1.2s infinite;
+  }
+  .nadra-dot.checking { background: #fb8c00; }
+  .nadra-dot.verified { background: var(--green-accent); animation: none; }
+  .nadra-dot.failed { background: var(--red-error); animation: none; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* ── BACK BUTTON ── */
+  .back-btn {
+    align-self: flex-start;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    color: var(--green-primary);
+    font-size: 14px; font-weight: 600;
+    background: none; border: none;
+    padding: 6px 0;
+    transition: gap 0.2s;
+  }
+  .back-btn:hover { gap: 10px; }
+
+  /* ── LOADER ── */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2.5px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .spinner.dark {
+    border-color: rgba(0,102,51,0.2);
+    border-top-color: var(--green-primary);
+  }
+  .spinner.show { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .divider { border: none; border-top: 1px solid var(--gray-mid); margin: 20px 0; }
+
+  .info-row {
+    display: flex; justify-content: space-between;
+    font-size: 13px; padding: 6px 0;
+    border-bottom: 1px solid var(--gray-light);
+  }
+  .info-row:last-child { border: none; }
+  .info-row span:first-child { color: var(--gray-text); }
+  .info-row span:last-child { font-weight: 600; color: var(--green-dark); }
+
+  .timestamp { font-size: 11px; color: var(--gray-text); text-align: center; margin-top: 24px; }
+
+  @media (max-width: 500px) {
+    .home-cards { flex-direction: column; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .header { padding: 12px 16px; }
+    .header-text h1 { font-size: 16px; }
+    .header-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-emblem">🇵🇰</div>
+  <div class="header-text">
+    <h1>Pakistan Digital Voting System</h1>
+    <p>Secure • Transparent • Verified</p>
+  </div>
+  <div class="header-badge">🔒 NADRA INTEGRATED</div>
+</div>
+
+<!-- ══════════════════ HOME SCREEN ══════════════════ -->
+<div class="screen active" id="screen-home">
+  <div class="home-hero">
+    <div class="flag-strip">
+      <span class="white"></span>
+      <span class="green"></span>
+      <span class="green"></span>
+      <span class="green"></span>
+    </div>
+    <h2>Cast Your Vote</h2>
+    <p>Pakistan's first biometric-verified digital voting portal. Your identity is confirmed through NADRA before every vote.</p>
+  </div>
+
+  <div class="home-cards">
+    <div class="home-card" onclick="goTo('screen-voter-cnic')">
+      <span class="card-icon">🗳️</span>
+      <h3>Voter</h3>
+      <p>Pakistani citizens can cast their vote using CNIC verification and biometric scan.</p>
+      <span class="card-tag">NO LOGIN REQUIRED</span>
+    </div>
+    <div class="home-card" onclick="goTo('screen-admin-login')">
+      <span class="card-icon">📊</span>
+      <h3>Admin</h3>
+      <p>Election officials can monitor live vote counts and results by party.</p>
+      <span class="card-tag">SECURED ACCESS</span>
+    </div>
+  </div>
+
+  <p class="timestamp" id="home-time"></p>
+</div>
+
+<!-- ══════════════════ ADMIN LOGIN ══════════════════ -->
+<div class="screen" id="screen-admin-login">
+  <button class="back-btn" onclick="goTo('screen-home')">← Back to Home</button>
+  <div class="card">
+    <div class="card-title">🔐 Admin Login</div>
+    <p class="card-subtitle">Authorized election officials only. All access is logged.</p>
+
+    <div class="form-group">
+      <label>Admin Username</label>
+      <input type="text" id="adminUser" placeholder="admin@election.gov.pk" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="adminPass" placeholder="Enter secure password" onkeydown="if(event.key==='Enter')adminLogin()" />
+    </div>
+
+    <div class="msg msg-error" id="admin-error">❌ Invalid credentials. Please try again.</div>
+
+    <button class="btn btn-primary" onclick="adminLogin()">
+      <span class="spinner" id="admin-spinner"></span>
+      Login to Dashboard
+    </button>
+
+    <hr class="divider">
+    <p style="font-size:12px;color:var(--gray-text);text-align:center;">Demo: username <b>admin</b> / password <b>pakistan2024</b></p>
+  </div>
+</div>
+
+<!-- ══════════════════ ADMIN DASHBOARD ══════════════════ -->
+<div class="screen" id="screen-admin-dashboard" style="max-width:640px;width:100%;margin:0 auto;">
+  <div class="admin-header" style="width:100%;">
+    <div>
+      <div class="admin-title">📊 Live Results</div>
+      <div style="font-size:13px;color:var(--gray-text);">Read-only · Auto-refreshes every 30s</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span class="admin-badge">👤 ADMIN</span>
+      <button class="btn btn-outline btn-sm" onclick="adminLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card" data-emoji="🗳️">
+      <div class="stat-label">Total Votes Cast</div>
+      <div class="stat-value" id="admin-total">0</div>
+      <div class="stat-sub">Verified votes</div>
+    </div>
+    <div class="stat-card" data-emoji="✅" style="border-left-color:#1565c0;">
+      <div class="stat-label">NADRA Verified</div>
+      <div class="stat-value" id="admin-verified">100%</div>
+      <div class="stat-sub">Biometric matched</div>
+    </div>
+  </div>
+
+  <div class="vote-bars" id="admin-vote-bars"></div>
+
+  <button class="btn btn-outline" style="margin-top:16px;width:100%;max-width:640px;" onclick="refreshAdmin()">
+    🔄 Refresh Results
+  </button>
+  <p class="timestamp" id="admin-refresh-time"></p>
+</div>
+
+<!-- ══════════════════ VOTER: ENTER CNIC ══════════════════ -->
+<div class="screen" id="screen-voter-cnic">
+  <button class="back-btn" onclick="goTo('screen-home')">← Back to Home</button>
+
+  <div class="steps" id="voter-steps">
+    <div class="step active" id="step1"><div class="step-num">1</div><div class="step-label">CNIC</div></div>
+    <div class="step" id="step2"><div class="step-num">2</div><div class="step-label">Scan</div></div>
+    <div class="step" id="step3"><div class="step-num">3</div><div class="step-label">Vote</div></div>
+    <div class="step" id="step4"><div class="step-num">✓</div><div class="step-label">Done</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🪪 Enter Your CNIC</div>
+    <p class="card-subtitle">Type your 13-digit National Identity Card number.</p>
+
+    <div class="form-group">
+      <label>CNIC Number (without dashes)</label>
+      <input type="text" id="cnicInput"
+        placeholder="3520212345678"
+        maxlength="13"
+        oninput="formatCnicInput(this)"
+        onkeydown="if(event.key==='Enter')verifyCnic()" />
+    </div>
+
+    <div class="nadra-status" id="nadra-status" style="display:none;">
+      <div class="nadra-dot checking" id="nadra-dot"></div>
+      <span id="nadra-status-text">Verifying with NADRA database...</span>
+    </div>
+
+    <div class="msg msg-error" id="cnic-error"></div>
+    <div class="msg msg-warning" id="cnic-voted">⚠️ This CNIC has already voted. Each citizen may only vote once.</div>
+
+    <button class="btn btn-primary" onclick="verifyCnic()">
+      <span class="spinner" id="cnic-spinner"></span>
+      Verify & Continue
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════ VOTER: SCAN CNIC ══════════════════ -->
+<div class="screen" id="screen-voter-scan">
+  <button class="back-btn" onclick="goTo('screen-voter-cnic')">← Back</button>
+
+  <div class="steps">
+    <div class="step done" id="s1"><div class="step-num">✓</div><div class="step-label">CNIC</div></div>
+    <div class="step active" id="s2"><div class="step-num">2</div><div class="step-label">Scan</div></div>
+    <div class="step" id="s3"><div class="step-num">3</div><div class="step-label">Vote</div></div>
+    <div class="step" id="s4"><div class="step-num">✓</div><div class="step-label">Done</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📷 Scan Your CNIC</div>
+    <p class="card-subtitle">Hold your CNIC flat inside the frame. OCR will auto-extract the number.</p>
+
+    <div class="camera-box">
+      <video id="cameraFeed" autoplay playsinline muted></video>
+      <div class="scan-overlay">
+        <div class="scan-frame">
+          <div class="scan-line"></div>
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="scanCanvas"></canvas>
+
+    <div class="ocr-progress" id="ocr-progress">
+      <span id="ocr-status-text">🔍 Analyzing CNIC...</span>
+      <div class="ocr-bar"><div class="ocr-fill" id="ocr-fill" style="width:0%"></div></div>
+    </div>
+
+    <div id="match-result"></div>
+
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button class="btn btn-outline" onclick="captureCnic()" id="btn-capture">📸 Capture & Scan</button>
+      <button class="btn btn-primary" onclick="proceedToVote()" id="btn-proceed" disabled>
+        Continue to Vote →
+      </button>
+    </div>
+
+    <hr class="divider">
+    <button class="btn btn-outline" onclick="skipScanDev()" style="font-size:12px;padding:8px;">
+      🔧 Demo: Skip Scan (Dev Mode)
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════ VOTER: VOTE ══════════════════ -->
+<div class="screen" id="screen-voter-vote">
+  <div class="steps">
+    <div class="step done"><div class="step-num">✓</div><div class="step-label">CNIC</div></div>
+    <div class="step done"><div class="step-num">✓</div><div class="step-label">Scan</div></div>
+    <div class="step active"><div class="step-num">3</div><div class="step-label">Vote</div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-label">Done</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗳️ Cast Your Vote</div>
+    <p class="card-subtitle">Select one party. Your vote is final and cannot be changed.</p>
+
+    <div id="voter-cnic-display" style="font-size:13px;color:var(--gray-text);margin-bottom:16px;
+      background:var(--green-light);padding:10px 14px;border-radius:var(--radius-sm);"></div>
+
+    <div class="parties-grid">
+      <div class="party-card" onclick="selectParty('PTI', this)">
+        <span class="party-logo">🏏</span>
+        <span class="party-name">PTI</span>
+        <span class="party-full">Pakistan Tehreek-e-Insaf</span>
+      </div>
+      <div class="party-card" onclick="selectParty('PMLN', this)">
+        <span class="party-logo">🦁</span>
+        <span class="party-name">PML-N</span>
+        <span class="party-full">Pakistan Muslim League (N)</span>
+      </div>
+      <div class="party-card" onclick="selectParty('PPP', this)">
+        <span class="party-logo">⚔️</span>
+        <span class="party-name">PPP</span>
+        <span class="party-full">Pakistan Peoples Party</span>
+      </div>
+      <div class="party-card" onclick="selectParty('MQM', this)">
+        <span class="party-logo">🔵</span>
+        <span class="party-name">MQM</span>
+        <span class="party-full">Muttahida Qaumi Movement</span>
+      </div>
+    </div>
+
+    <div class="msg msg-error" id="vote-error"></div>
+
+    <button class="btn btn-primary" onclick="submitVote()" id="btn-submit-vote" disabled>
+      <span class="spinner" id="vote-spinner"></span>
+      Submit My Vote
+    </button>
+
+    <p style="font-size:11px;color:var(--gray-text);text-align:center;margin-top:12px;">
+      🔒 Your vote is encrypted and NADRA-verified. One vote per CNIC.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════ SUCCESS ══════════════════ -->
+<div class="screen" id="screen-success">
+  <div class="card" style="text-align:center;">
+    <div class="success-anim">
+      <div class="checkmark-circle">✅</div>
+      <h2 style="color:var(--green-dark);font-size:22px;margin-bottom:8px;">Vote Submitted!</h2>
+      <p style="color:var(--gray-text);font-size:14px;margin-bottom:24px;">
+        Your vote has been securely recorded and verified by NADRA.
+      </p>
+    </div>
+
+    <div id="success-details" style="text-align:left;background:var(--gray-light);border-radius:var(--radius-sm);padding:16px;margin-bottom:24px;"></div>
+
+    <button class="btn btn-primary" onclick="goToHome()">← Back to Home</button>
+
+    <p style="font-size:12px;color:var(--gray-text);margin-top:16px;">
+      شکریہ — Thank you for participating in Pakistan's democratic process.
+    </p>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const ADMIN_CREDS = { user: 'admin', pass: 'pakistan2024' };
+
+// Vote storage (in-memory for demo; swap with API calls in production)
+const votes = { PTI: 0, PMLN: 0, PPP: 0, MQM: 0 };
+const votedCnics = new Set();
+
+let currentCnic = '';
+let selectedParty = '';
+let cameraStream = null;
+
+// NADRA Simulated DB — replace callNadraApi() with real endpoint
+const NADRA_VALID_REGEX = /^\d{13}$/;
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  window.scrollTo(0, 0);
+
+  if (screenId === 'screen-admin-dashboard') refreshAdmin();
+  if (screenId !== 'screen-voter-scan') stopCamera();
+  if (screenId === 'screen-voter-scan') startCamera();
+}
+
+function goToHome() {
+  selectedParty = '';
+  currentCnic = '';
+  document.querySelectorAll('.party-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('cnicInput').value = '';
+  hideMsg('cnic-error');
+  hideMsg('cnic-voted');
+  document.getElementById('btn-submit-vote').disabled = true;
+  goTo('screen-home');
+}
+
+// ══════════════════════════════════════════
+// NADRA API INTEGRATION
+// Replace this function with real NADRA endpoint call
+// ══════════════════════════════════════════
+async function callNadraApi(cnic) {
+  /*
+  REAL IMPLEMENTATION (future):
+  const res = await fetch('https://api.nadra.gov.pk/v1/verify', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_NADRA_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ cnic: cnic })
+  });
+  const data = await res.json();
+  return { verified: data.status === 'VALID', name: data.fullName };
+  */
+
+  // MOCK: simulates NADRA API response
+  await delay(1400); // simulate network call
+  if (!NADRA_VALID_REGEX.test(cnic)) {
+    return { verified: false, name: null, reason: 'Invalid CNIC format' };
+  }
+  // In demo: all valid-format CNICs are "registered"
+  const mockNames = {
+    '3520212345678': 'Ahmed Ali Khan',
+    '4210155667788': 'Fatima Malik',
+    '3840198765432': 'Muhammad Imran',
+  };
+  return {
+    verified: true,
+    name: mockNames[cnic] || 'Pakistani Citizen',
+    province: getProvinceFromCnic(cnic)
+  };
+}
+
+function getProvinceFromCnic(cnic) {
+  const prefix = cnic.substring(0, 2);
+  const map = {
+    '35': 'Punjab', '42': 'Sindh', '38': 'KPK',
+    '56': 'Balochistan', '61': 'Islamabad', '54': 'AJK'
+  };
+  return map[prefix] || 'Unknown Province';
+}
+
+// ══════════════════════════════════════════
+// ADMIN
+// ══════════════════════════════════════════
+function adminLogin() {
+  const user = document.getElementById('adminUser').value.trim();
+  const pass = document.getElementById('adminPass').value;
+  const spinner = document.getElementById('admin-spinner');
+  hideMsg('admin-error');
+
+  spinner.classList.add('show');
+  setTimeout(() => {
+    spinner.classList.remove('show');
+    if (user === ADMIN_CREDS.user && pass === ADMIN_CREDS.pass) {
+      goTo('screen-admin-dashboard');
+    } else {
+      showMsg('admin-error');
+    }
+  }, 900);
+}
+
+function adminLogout() {
+  document.getElementById('adminUser').value = '';
+  document.getElementById('adminPass').value = '';
+  goTo('screen-home');
+}
+
+function refreshAdmin() {
+  const total = Object.values(votes).reduce((a, b) => a + b, 0);
+  document.getElementById('admin-total').textContent = total;
+
+  const parties = [
+    { id: 'PTI', emoji: '🏏', full: 'PTI — Pakistan Tehreek-e-Insaf', color: '#c62828' },
+    { id: 'PMLN', emoji: '🦁', full: 'PML-N — Pakistan Muslim League', color: '#1565c0' },
+    { id: 'PPP', emoji: '⚔️', full: 'PPP — Pakistan Peoples Party', color: '#e65100' },
+    { id: 'MQM', emoji: '🔵', full: 'MQM — Muttahida Qaumi Movement', color: '#00796b' },
+  ];
+
+  const bars = document.getElementById('admin-vote-bars');
+  bars.innerHTML = parties.map(p => {
+    const v = votes[p.id];
+    const pct = total ? Math.round((v / total) * 100) : 0;
+    return `<div class="vote-row">
+      <div class="vote-row-emoji">${p.emoji}</div>
+      <div class="vote-row-info">
+        <div class="vote-row-name">${p.full}</div>
+        <div class="vote-row-bar-wrap">
+          <div class="vote-row-bar" style="width:${pct}%;background:${p.color};"></div>
+        </div>
+      </div>
+      <div>
+        <div class="vote-count">${v}</div>
+        <div class="vote-pct">${pct}%</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('admin-refresh-time').textContent =
+    '🕐 Last updated: ' + new Date().toLocaleTimeString();
+}
+
+// ══════════════════════════════════════════
+// VOTER: STEP 1 — CNIC
+// ══════════════════════════════════════════
+function formatCnicInput(el) {
+  el.value = el.value.replace(/\D/g, '').substring(0, 13);
+}
+
+async function verifyCnic() {
+  const cnic = document.getElementById('cnicInput').value.trim();
+  hideMsg('cnic-error');
+  hideMsg('cnic-voted');
+
+  if (!NADRA_VALID_REGEX.test(cnic)) {
+    showMsgText('cnic-error', '❌ Please enter a valid 13-digit CNIC number.');
+    return;
+  }
+
+  if (votedCnics.has(cnic)) {
+    showMsg('cnic-voted');
+    return;
+  }
+
+  // Show NADRA verification
+  const statusEl = document.getElementById('nadra-status');
+  const dotEl = document.getElementById('nadra-dot');
+  const statusText = document.getElementById('nadra-status-text');
+  statusEl.style.display = 'flex';
+  dotEl.className = 'nadra-dot checking';
+  statusText.textContent = 'Connecting to NADRA database...';
+
+  document.getElementById('cnic-spinner').classList.add('show');
+
+  try {
+    statusText.textContent = 'Verifying CNIC with NADRA...';
+    const result = await callNadraApi(cnic);
+
+    if (result.verified) {
+      dotEl.className = 'nadra-dot verified';
+      statusText.textContent = `✅ NADRA Verified: ${result.name} · ${result.province}`;
+      currentCnic = cnic;
+      window._nadraName = result.name;
+
+      setTimeout(() => {
+        statusEl.style.display = 'none';
+        goTo('screen-voter-scan');
+      }, 900);
+    } else {
+      dotEl.className = 'nadra-dot failed';
+      statusText.textContent = '❌ NADRA: ' + (result.reason || 'CNIC not found');
+      showMsgText('cnic-error', '❌ Your CNIC could not be verified with NADRA. Please check the number.');
+    }
+  } catch (e) {
+    dotEl.className = 'nadra-dot failed';
+    statusText.textContent = '⚠️ NADRA API unreachable — check connection';
+    showMsgText('cnic-error', '⚠️ Could not reach NADRA verification service. Please try again.');
+  }
+
+  document.getElementById('cnic-spinner').classList.remove('show');
+}
+
+// ══════════════════════════════════════════
+// VOTER: STEP 2 — CAMERA & OCR
+// ══════════════════════════════════════════
+async function startCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    document.getElementById('cameraFeed').srcObject = cameraStream;
+  } catch (e) {
+    console.warn('Camera not available:', e);
+  }
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+}
+
+async function captureCnic() {
+  const video = document.getElementById('cameraFeed');
+  const canvas = document.getElementById('scanCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 360;
+  ctx.drawImage(video, 0, 0);
+
+  const ocrProgress = document.getElementById('ocr-progress');
+  const ocrFill = document.getElementById('ocr-fill');
+  const ocrText = document.getElementById('ocr-status-text');
+  const matchResult = document.getElementById('match-result');
+  const btnProceed = document.getElementById('btn-proceed');
+
+  ocrProgress.classList.add('show');
+  matchResult.innerHTML = '';
+  btnProceed.disabled = true;
+  ocrFill.style.width = '0%';
+  ocrText.textContent = '🔍 Initializing OCR engine...';
+
+  try {
+    if (typeof Tesseract === 'undefined') {
+      throw new Error('Tesseract not loaded');
+    }
+
+    const result = await Tesseract.recognize(canvas, 'eng', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.round(m.progress * 100);
+          ocrFill.style.width = pct + '%';
+          ocrText.textContent = `🔍 Scanning CNIC... ${pct}%`;
+        } else if (m.status === 'loading tesseract core') {
+          ocrFill.style.width = '15%';
+          ocrText.textContent = '📦 Loading OCR engine...';
+        } else if (m.status === 'initializing api') {
+          ocrFill.style.width = '35%';
+          ocrText.textContent = '⚙️ Starting OCR...';
+        }
+      }
+    });
+
+    const rawText = result.data.text;
+    // Extract 13-digit numbers from OCR output
+    const nums = rawText.replace(/[\s\-]/g, '').match(/\d{13}/g);
+    const scannedCnic = nums ? nums[0] : null;
+
+    ocrFill.style.width = '100%';
+
+    if (scannedCnic && scannedCnic === currentCnic) {
+      ocrText.textContent = '✅ Match confirmed!';
+      matchResult.innerHTML = `
+        <div class="match-badge matched">
+          <div class="match-dot green"></div>
+          ✅ CNIC Match Confirmed — ${scannedCnic}
+        </div>`;
+      btnProceed.disabled = false;
+    } else if (scannedCnic) {
+      ocrText.textContent = '❌ CNIC mismatch detected';
+      matchResult.innerHTML = `
+        <div class="match-badge no-match">
+          <div class="match-dot red"></div>
+          ❌ CNIC Mismatch — Scanned: ${scannedCnic} ≠ Entered: ${currentCnic}
+        </div>`;
+    } else {
+      ocrText.textContent = '⚠️ Could not read CNIC — please retake';
+      matchResult.innerHTML = `
+        <div class="match-badge no-match">
+          <div class="match-dot red"></div>
+          ⚠️ No 13-digit number found. Hold CNIC flat & retry.
+        </div>`;
+    }
+  } catch (e) {
+    ocrText.textContent = '⚠️ OCR error — ' + e.message;
+    ocrProgress.classList.remove('show');
+  }
+}
+
+function skipScanDev() {
+  // Dev/demo bypass — remove in production
+  document.getElementById('match-result').innerHTML = `
+    <div class="match-badge matched">
+      <div class="match-dot green"></div>
+      🔧 Dev Mode: CNIC match bypassed
+    </div>`;
+  document.getElementById('btn-proceed').disabled = false;
+}
+
+function proceedToVote() {
+  stopCamera();
+  document.getElementById('voter-cnic-display').textContent =
+    `🪪 Voting as: CNIC ${currentCnic.replace(/(\d{5})(\d{7})(\d)/, '$1-$2-$3')}` +
+    (window._nadraName ? ` · ${window._nadraName}` : '');
+  goTo('screen-voter-vote');
+}
+
+// ══════════════════════════════════════════
+// VOTER: STEP 3 — VOTE
+// ══════════════════════════════════════════
+function selectParty(partyId, el) {
+  document.querySelectorAll('.party-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedParty = partyId;
+  document.getElementById('btn-submit-vote').disabled = false;
+  hideMsg('vote-error');
+}
+
+async function submitVote() {
+  if (!selectedParty) {
+    showMsgText('vote-error', '❌ Please select a party before submitting.');
+    return;
+  }
+  if (!currentCnic) {
+    showMsgText('vote-error', '❌ Session error. Please start again.');
+    return;
+  }
+
+  document.getElementById('vote-spinner').classList.add('show');
+  document.getElementById('btn-submit-vote').disabled = true;
+
+  await delay(1200); // Simulate secure submission
+
+  // Record vote
+  votes[selectedParty]++;
+  votedCnics.add(currentCnic);
+
+  document.getElementById('vote-spinner').classList.remove('show');
+
+  // Show success
+  const partyNames = {
+    PTI: 'PTI — Pakistan Tehreek-e-Insaf',
+    PMLN: 'PML-N — Pakistan Muslim League (N)',
+    PPP: 'PPP — Pakistan Peoples Party',
+    MQM: 'MQM — Muttahida Qaumi Movement'
+  };
+  const now = new Date();
+  document.getElementById('success-details').innerHTML = `
+    <div class="info-row"><span>CNIC</span><span>${currentCnic.replace(/(\d{5})(\d{7})(\d)/, '$1-$2-$3')}</span></div>
+    <div class="info-row"><span>Voter</span><span>${window._nadraName || 'Verified Citizen'}</span></div>
+    <div class="info-row"><span>Party Voted</span><span>${partyNames[selectedParty]}</span></div>
+    <div class="info-row"><span>Timestamp</span><span>${now.toLocaleString('en-PK')}</span></div>
+    <div class="info-row"><span>Verification</span><span>✅ NADRA + Biometric</span></div>
+    <div class="info-row"><span>Status</span><span style="color:var(--green-accent);font-weight:700;">ACCEPTED</span></div>
+  `;
+
+  goTo('screen-success');
+}
+
+// ══════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+function showMsg(id) { document.getElementById(id).classList.add('show'); }
+function hideMsg(id) { document.getElementById(id).classList.remove('show'); }
+function showMsgText(id, text) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.classList.add('show');
+}
+
+// Home clock
+function updateClock() {
+  const el = document.getElementById('home-time');
+  if (el) el.textContent = '🕐 ' + new Date().toLocaleString('en-PK', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Auto-refresh admin every 30s
+setInterval(() => {
+  if (document.getElementById('screen-admin-dashboard').classList.contains('active')) {
+    refreshAdmin();
+  }
+}, 30000);
+</script>
+</body>
+</html>
